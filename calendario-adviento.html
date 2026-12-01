@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tu calendario de adviento</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,400&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf3e4; --fg:#2a1d2e; --muted:#7a6670; --door:#a3314f; --door2:#c4506b;
+  --door-fg:#fff6e6; --gold:#c8902e; --card:#fffaf0; --done:#e9dcc4;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1530; --fg:#f6ead6; --muted:#b5a5b8; --door:#8f2b49; --door2:#b24566;
+    --door-fg:#fff6e6; --gold:#e8b85c; --card:#2a2145; --done:#33294f; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1530; --fg:#f6ead6; --muted:#b5a5b8; --door:#8f2b49; --door2:#b24566;
+  --door-fg:#fff6e6; --gold:#e8b85c; --card:#2a2145; --done:#33294f; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Nunito',system-ui,sans-serif;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:28px 18px 48px}
+header{text-align:center;margin-bottom:26px}
+h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(2rem,8vw,2.8rem);line-height:1.1;margin:0 0 10px}
+header p{margin:0;color:var(--muted);font-size:1.02rem;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.door{
+  aspect-ratio:1;border:0;border-radius:10px;cursor:pointer;position:relative;
+  background:linear-gradient(145deg,var(--door2),var(--door));color:var(--door-fg);
+  font-family:'Fraunces',Georgia,serif;font-size:1.6rem;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--gold) 70%,transparent);
+  transition:transform .2s;
+}
+.door:active{transform:scale(.95)}
+.door:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.door.locked{filter:saturate(.55) brightness(.9)}
+.door.locked::after{content:"🔒";position:absolute;right:5px;bottom:3px;font-size:.7rem}
+.door.today{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 3px color-mix(in srgb,var(--gold) 40%,transparent)}
+.door.opened{background:var(--done);color:var(--muted);box-shadow:none}
+.door.opened::after{content:"♥";position:absolute;right:6px;bottom:3px;font-size:.75rem;color:var(--door2)}
+.door.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.hint{text-align:center;color:var(--muted);font-size:.9rem;margin-top:22px;min-height:1.4em}
+.overlay{position:fixed;inset:0;background:rgba(15,8,25,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.show{display:flex}
+.card{
+  background:var(--card);color:var(--fg);max-width:420px;width:100%;border-radius:16px;padding:30px 24px 24px;text-align:center;
+  border:2px solid var(--gold);animation:pop .35s ease-out;
+}
+@keyframes pop{from{transform:scale(.85) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+.card .day{font-family:'Fraunces',Georgia,serif;font-style:italic;color:var(--gold);font-size:1.1rem;margin:0 0 6px}
+.card .emoji{font-size:2.6rem;margin:0 0 6px}
+.card h2{font-family:'Fraunces',Georgia,serif;font-size:1.5rem;margin:0 0 10px;line-height:1.2}
+.card p.msg{margin:0 0 20px;line-height:1.6;font-size:1.05rem}
+.card button{background:var(--door);color:var(--door-fg);border:0;border-radius:999px;padding:11px 26px;font:700 1rem 'Nunito',sans-serif;cursor:pointer}
+.card button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1}
+.cover{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center}
+.cover .half{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(160deg,#9b72cf,#6a42a3);transition:transform 2.6s cubic-bezier(.65,0,.35,1)}
+.cover .l{left:0;border-right:3px solid var(--gold)}
+.cover .r{right:0;border-left:3px solid var(--gold)}
+.cover .mid{position:relative;z-index:1;text-align:center;color:var(--door-fg);transition:opacity .3s}
+.cover .para{font-family:'Fraunces',Georgia,serif;font-size:clamp(1.8rem,8vw,2.6rem);font-weight:600;margin:0 0 18px}
+.cover button{background:var(--gold);color:#2a1d2e;border:0;border-radius:999px;padding:14px 28px;font:700 1.05rem 'Nunito',sans-serif;cursor:pointer}
+.cover button:focus-visible{outline:3px solid var(--door-fg);outline-offset:3px}
+.cover.open .l{transform:translateX(-101%)}
+.cover.open .r{transform:translateX(101%)}
+.cover.open .mid{opacity:0}
+.cover.gone{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas class="snow" id="snow" aria-hidden="true"></canvas>
+<div class="cover" id="cover">
+  <div class="half l"></div>
+  <div class="half r"></div>
+  <div class="mid">
+    <p class="para" id="cNombre"></p>
+    <button id="abrir">🎁 Toca para abrir</button>
+  </div>
+</div>
+<main>
+  <header>
+    <h1 id="titulo"></h1>
+    <p id="intro"></p>
+  </header>
+  <div class="grid" id="grid"></div>
+  <p class="hint" id="hint"></p>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="card">
+    <p class="day" id="cDay"></p>
+    <p class="emoji" id="cEmoji"></p>
+    <h2 id="cTitle"></h2>
+    <p class="msg" id="cMsg"></p>
+    <button id="cClose">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ============ PERSONALIZA AQUÍ ============ */
+const NOMBRE = "mi amor";          // el nombre o apodo de tu novia
+const ANIO = 2026;                 // año del calendario
+const MODO_PRUEBA = false;         // true = abre todas las puertas (para que lo pruebes tú)
+const INTRO = "Una sorpresa cada día hasta Navidad, hecha con mucho cariño.";
+
+// Una entrada por día: [emoji, título, mensaje]. Cámbialas por las tuyas.
+const DIAS = [
+  ["💌","Empezamos","Hoy empieza nuestra cuenta atrás. Gracias por ser mi persona favorita."],
+  ["☕","Vale por un café","Un café donde tú elijas, cuando lo necesites. Sin prisa y sin fecha: solo avísame y ahí estaré."],
+  ["🎵","Nuestros artistas","Pon hoy a esos artistas que nos gustan a los dos y piensa en mí. Cada canción suya me recuerda a ti."],
+  ["🌟","Una razón","Me encanta cómo te ríes cuando algo te sorprende."],
+  ["🍫","Dulce del día","Hoy te toca chocolate. Yo pongo el chocolate, tú pones la sonrisa."],
+  ["📸","El día que nos conocimos","Todavía pienso en el día que nos conocimos. No sabía que ese día iba a cambiarlo todo. Qué suerte la mía haberte encontrado."],
+  ["🍿","Cine o peli juntos","Cuando lo necesites: una salida al cine o una peli en casa con manta y palomitas. Tú eliges."],
+  ["💬","Un mensaje","Aunque no lo diga siempre: estoy muy orgulloso de ti."],
+  ["🍕","Pide lo que quieras","Vale por una cena a domicilio: pide lo que se te antoje y yo me encargo de comprarlo."],
+  ["🧸","Vale por un peluche","Vale por un peluche que tú elijas. El que más te guste, y yo te lo regalo."],
+  ["🧣","Abrígate","Hace frío afuera, pero a mi lado nunca tienes frío. Vale por un abrazo largo."],
+  ["✨","Una razón","Haces que hasta los días normales parezcan especiales."],
+  ["🎶","Playlist","Te preparé una playlist. Dale play y pensarás en mí."],
+  ["💌","Una carta para ti","Hoy quise escribirte algo más largo. Gracias por tu paciencia, por tu sonrisa y por hacerme sentir que estoy en el lugar correcto. Me haces muy feliz, y eso no cambia ni en época de exámenes. Te quiero."],
+  ["🎟️","Vale multiuso","Vale por lo que tú elijas: un plan, un antojo, un favor o un capricho. Tú mandas y yo cumplo."],
+  ["📖","Una promesa","Prometo seguir sorprendiéndote, incluso cuando creas que ya lo he hecho todo."],
+  ["🤝","Vale por un favor","Vale por un favor: lo que necesites, cuando lo necesites. Solo pídemelo."],
+  ["💫","Una razón","Contigo todo es más fácil, más bonito y más divertido."],
+  ["🎄","Plan de Navidad","Vale por un plan navideño que elijas tú para cuando acaben los exámenes."],
+  ["🍷","Cita donde quieras","Vale por una cita a donde tú quieras. Tú eliges el lugar y el momento, y yo me encargo del resto."],
+  ["💛","Nunca lo dudes","Nunca dudes de lo que siento por ti. Siempre te lo voy a demostrar, hoy y todos los días."],
+  ["🌷","Detalle sorpresa","Vale por un detalle sorpresa: una flor, un dulce o una nota. Cuando menos te lo esperes."],
+  ["🎅","Casi Navidad","Ya me muero por ver tu cara, mi amor."],
+  ["🎁","Nochebuena","Hoy es el último día del calendario, pero lo mejor es lo que viene: más Navidades contigo. Te quiero."]
+];
+/* ========================================= */
+
+const hoy = new Date();
+const grid = document.getElementById('grid');
+const overlay = document.getElementById('overlay');
+document.getElementById('titulo').textContent = "Feliz Navidad, " + NOMBRE;
+document.getElementById('intro').textContent = INTRO;
+
+let abiertas = [];
+try { abiertas = JSON.parse(localStorage.getItem('adviento_abiertas') || '[]'); } catch (e) { abiertas = []; }
+function guardar(){ try { localStorage.setItem('adviento_abiertas', JSON.stringify(abiertas)); } catch (e) {} }
+
+function desbloqueada(d){ return MODO_PRUEBA || hoy >= new Date(ANIO, 11, d, 0, 0, 0); }
+function esHoy(d){ return hoy.getFullYear() === ANIO && hoy.getMonth() === 11 && hoy.getDate() === d; }
+
+DIAS.forEach((_, i) => {
+  const d = i + 1;
+  const b = document.createElement('button');
+  b.className = 'door';
+  b.textContent = d;
+  b.setAttribute('aria-label', 'Día ' + d);
+  const bloq = !desbloqueada(d);
+  if (bloq) b.classList.add('locked');
+  if (esHoy(d)) b.classList.add('today');
+  if (abiertas.includes(d)) b.classList.add('opened');
+  b.addEventListener('click', () => {
+    if (!desbloqueada(d)) {
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      document.getElementById('hint').textContent = "Todavía no. Esta puerta se abre el " + d + " de diciembre. Paciencia, " + NOMBRE + " 💛";
+      return;
+    }
+    const [emoji, titulo, msg] = DIAS[i];
+    document.getElementById('cDay').textContent = "Diciembre " + d;
+    document.getElementById('cEmoji').textContent = emoji;
+    document.getElementById('cTitle').textContent = titulo;
+    document.getElementById('cMsg').textContent = msg;
+    overlay.classList.add('show');
+    document.getElementById('cClose').focus();
+    if (!abiertas.includes(d)) { abiertas.push(d); guardar(); }
+    b.classList.add('opened');
+    document.getElementById('hint').textContent = "";
+  });
+  grid.appendChild(b);
+});
+
+function cerrar(){ overlay.classList.remove('show'); }
+document.getElementById('cClose').addEventListener('click', cerrar);
+overlay.addEventListener('click', e => { if (e.target === overlay) cerrar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+
+document.getElementById('cNombre').textContent = "Para ti, " + NOMBRE;
+const cover = document.getElementById('cover');
+document.getElementById('abrir').addEventListener('click', () => {
+  cover.classList.add('open');
+  setTimeout(() => cover.classList.add('gone'), 2800);
+});
+
+/* Nieve suave */
+(function(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.getElementById('snow'), x = c.getContext('2d');
+  let w, h, f = [];
+  function size(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 40; i++) f.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1,v:Math.random()*0.6+0.3});
+  (function draw(){
+    x.clearRect(0,0,w,h);
+    x.fillStyle = 'rgba(200,144,46,.35)';
+    f.forEach(p => {
+      p.y += p.v; p.x += Math.sin(p.y/40)*0.3;
+      if (p.y > h) { p.y = -5; p.x = Math.random()*w; }
+      x.beginPath(); x.arc(p.x,p.y,p.r,0,6.283); x.fill();
+    });
+    requestAnimationFrame(draw);
+  })();
+})();
+</script>
+</body>
+</html>
